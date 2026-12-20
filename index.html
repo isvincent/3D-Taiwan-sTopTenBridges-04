@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#06101f" />
+  <meta name="description" content="臺灣十大著名橋樑（內含淡江大橋、金門大橋）3D 數位雙生互動導覽網站。結合 Three.js 實際 3D 幾何建模、GSAP 自動巡航運鏡、Tone.js 空間環境音訊與 MapLibre GL JS 地理雷達，深入探索橋樑地理重要性、歷史淵源、人文風情與得獎紀錄。" />
+
+  <!-- iOS / Android PWA 支援設定 -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="臺灣十大名橋3D" />
+
+  <title>臺灣十大著名橋樑 3D 數位雙生互動導覽｜含淡江大橋、金門大橋</title>
+  <meta property="og:title" content="臺灣十大著名橋樑 3D 互動導覽" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="./assets/icons/icon-512.png" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+
+  <!-- MapLibre GL JS 地理圖資樣式 -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="anonymous" />
+  <!-- 響應式玻璃擬態數位雙生 HUD 樣式 -->
+  <link rel="stylesheet" href="./css/style.css?v=2.0.0" />
+
+  <script>
+    // 自動清理舊版 v1.0.0 Service Worker 快取，確保更新立即生效
+    if ('caches' in window) {
+      caches.delete('tw-10-bridges-3d-v1.0.0');
+      caches.delete('tw-10-bridges-3d-v1.1.0');
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (r) { r.update(); });
+      });
+    }
+  </script>
+
+  <!-- Three.js ES Modules Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 底層全螢幕 WebGL 3D 渲染容器 -->
+  <main id="canvas-container" aria-label="臺灣十大著名橋樑 3D 互動場景"></main>
+
+  <!-- 3D 可互動人物頭頂浮動對話標籤層 -->
+  <div id="npc-overlay-layer" aria-live="polite"></div>
+
+  <!-- 頂部品牌標題、面板開關與十大橋樑快速切換列 -->
+  <header class="top-header">
+    <div class="header-main-row">
+      <div class="brand-block">
+        <div class="brand-badge" aria-hidden="true">3D</div>
+        <div class="brand-titles">
+          <h1>臺灣十大著名橋樑 3D 導覽</h1>
+          <p>Three.js 物理天空與實時幾何・Tone.js 空間音景・MapLibre 地理雙生（含淡江大橋、金門大橋）</p>
+        </div>
+      </div>
+
+      <div class="header-quick-actions">
+        <button type="button" id="btn-pwa-install" class="hud-chip-btn install-btn" hidden>📲 安裝應用程式</button>
+        <button type="button" id="btn-toggle-story" class="hud-chip-btn">📖 文史與得獎</button>
+        <button type="button" id="btn-toggle-telemetry" class="hud-chip-btn">📊 結構儀表板</button>
+        <button type="button" id="btn-toggle-map" class="hud-chip-btn">🗺️ 臺灣地圖</button>
+        <button type="button" id="btn-audio-toggle" class="hud-chip-btn">🔇 啟動音景</button>
+        <button type="button" id="btn-narration" class="hud-chip-btn" title="自動導覽時以語音朗讀解說">🗣️ 語音解說</button>
+        <button type="button" id="btn-help" class="hud-chip-btn icon-only" title="操作說明" aria-label="操作說明">❓</button>
+      </div>
+    </div>
+
+    <nav id="bridge-selector-strip" class="bridge-selector-strip" aria-label="十大著名橋樑選擇列"></nav>
+  </header>
+
+  <!-- 左側面板：地理重要性、歷史淵源、人文風情、得獎紀錄與駐地人物 -->
+  <aside id="story-panel" class="glass-panel story-panel" aria-label="橋樑文史與得獎資訊">
+    <div class="story-header">
+      <div class="story-region-row">
+        <span id="story-region-pill" class="region-pill">01｜離島地區</span>
+        <button type="button" id="btn-close-story" class="panel-close-btn" title="收合面板">✕</button>
+      </div>
+      <h2 id="story-bridge-name">金門大橋</h2>
+      <div id="story-bridge-subtitle" class="story-subtitle">高粱穗心五塔連珠・臺灣首座深海跨海大橋</div>
+      <div id="story-bridge-location" class="story-location">📍 金門縣金寧鄉 — 烈嶼鄉</div>
+    </div>
+
+    <div class="story-tabs" role="tablist">
+      <button type="button" class="story-tab active" data-tab="geography" role="tab">地理重要性</button>
+      <button type="button" class="story-tab" data-tab="history" role="tab">歷史淵源</button>
+      <button type="button" class="story-tab" data-tab="culture" role="tab">人文風情</button>
+      <button type="button" class="story-tab" data-tab="awards" role="tab">得獎紀錄</button>
+    </div>
+
+    <div id="story-body" class="story-body"></div>
+
+    <div class="story-npc-footer">
+      <div class="npc-footer-label">👥 點擊 3D 場景人物或下方名牌進行第一人稱訪談：</div>
+      <div id="npc-quick-list" class="npc-quick-list"></div>
+    </div>
+  </aside>
+
+  <!-- 右側面板：智慧橋樑數位雙生遙測儀表板 -->
+  <aside id="telemetry-panel" class="glass-panel telemetry-panel" aria-label="智慧橋樑結構與氣象遙測儀表板">
+    <div class="tele-title-row">
+      <div class="tele-title"><span class="live-dot"></span>數位雙生即時結構遙測儀表板</div>
+      <button type="button" id="btn-close-telemetry" class="panel-close-btn" title="收合儀表板">✕</button>
+    </div>
+
+    <div class="oscilloscope-box">
+      <div class="osc-legend">
+        <span>━ 主跨微撓度波形 (mm)</span>
+        <span style="color:#f59e0b">━ 索力／桁架諧波</span>
+      </div>
+      <canvas id="telemetry-wave-canvas" width="290" height="54"></canvas>
+    </div>
+
+    <div class="gauge-row" aria-label="類比指針儀表">
+      <canvas id="gauge-wind" class="gauge-canvas"></canvas>
+      <canvas id="gauge-load" class="gauge-canvas"></canvas>
+      <canvas id="gauge-traffic" class="gauge-canvas"></canvas>
+    </div>
+
+    <div class="tele-grid">
+      <div class="tele-card">
+        <div class="tele-label">瞬間陣風風速</div>
+        <div id="tele-wind-val" class="tele-value">8.6 m/s</div>
+        <div id="tele-wind-dir" class="tele-sub">東北東 (ENE)</div>
+      </div>
+      <div class="tele-card">
+        <div class="tele-label">主跨即時撓度</div>
+        <div id="tele-deflect-val" class="tele-value">±14.2 mm</div>
+        <div class="tele-sub">阻尼穩定範圍內</div>
+      </div>
+      <div class="tele-card">
+        <div class="tele-label">結構應力負載率</div>
+        <div id="tele-load-val" class="tele-value">64%</div>
+        <div class="progress-track"><div id="tele-load-bar" class="progress-fill"></div></div>
+      </div>
+      <div class="tele-card">
+        <div id="tele-water-label" class="tele-label">金烈水道潮位</div>
+        <div id="tele-water-val" class="tele-value">4.8 m</div>
+        <div class="tele-sub">水文感測連線中</div>
+      </div>
+    </div>
+
+    <div id="tele-mech-status" class="mech-status-banner">
+      結構光纖感測與支承阻尼系統運作正常
+    </div>
+
+    <div class="specs-table">
+      <div class="spec-row">
+        <span>即時交通流量</span>
+        <span><strong id="tele-traffic-val" style="color:#38bdf8">620</strong> <small id="tele-traffic-unit">PCU/hr</small></span>
+      </div>
+      <div class="spec-row"><span>橋樑總長</span><span id="spec-length">—</span></div>
+      <div class="spec-row"><span>最大主跨</span><span id="spec-span">—</span></div>
+      <div class="spec-row"><span>橋塔高度</span><span id="spec-tower">—</span></div>
+      <div class="spec-row"><span>完工年代</span><span id="spec-year">—</span></div>
+      <div class="spec-row"><span>地理座標</span><span id="spec-coords">—</span></div>
+    </div>
+
+    <div class="audio-spectrum-row">
+      <span>🎵 Tone.js 聲學頻譜</span>
+      <div id="audio-spectrum-bars"></div>
+    </div>
+  </aside>
+
+  <!-- 右下浮動：MapLibre GL JS 臺灣全島 3D 地理定位雷達 -->
+  <section id="minimap-drawer" class="glass-panel minimap-drawer" aria-label="臺灣十大橋樑地理導航地圖">
+    <div class="minimap-header">
+      <span>🧭 臺灣全島地理雷達（點擊標記飛越）</span>
+      <div class="minimap-actions">
+        <button type="button" id="btn-map-all" class="mini-btn">全島視野</button>
+        <button type="button" id="btn-map-close" class="mini-btn">收合</button>
+      </div>
+    </div>
+    <div id="taiwan-minimap"></div>
+  </section>
+
+  <!-- 3D 建築／動態載具點擊即時檢測通知卡 -->
+  <div id="inspect-toast" class="glass-panel inspect-toast hidden" role="status">
+    <div id="inspect-cat" class="inspect-cat">3D 實體檢測</div>
+    <div id="inspect-title" class="inspect-title">橋塔結構</div>
+    <div id="inspect-detail" class="inspect-detail">點擊場景中的橋塔、古厝、牌樓、火車或船舶可檢視詳細說明。</div>
+  </div>
+
+  <!-- 可互動 3D 人物第一人稱對話視窗 -->
+  <section id="dialogue-modal" class="glass-panel dialogue-modal hidden" aria-label="駐地人物互動訪談">
+    <div class="dlg-top">
+      <div class="dlg-person">
+        <div id="dlg-avatar" class="dlg-avatar">陳</div>
+        <div>
+          <div id="dlg-name" class="dlg-name">陳總工程師</div>
+          <div id="dlg-role" class="dlg-role">駐地結構總工</div>
+        </div>
+      </div>
+      <button type="button" id="btn-dlg-close" class="panel-close-btn" title="結束對話並回到全景">✕</button>
+    </div>
+    <div id="dlg-content" class="dlg-content"></div>
+    <div class="dlg-footer">
+      <span id="dlg-step-indicator" class="dlg-step-indicator">訪談段落 1 / 4</span>
+      <div class="dlg-actions">
+        <button type="button" id="btn-dlg-next" class="hud-chip-btn active">下一段故事 ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 自動導覽巡航字幕機 -->
+  <div id="tour-caption-bar" class="tour-caption-bar hidden" aria-live="polite">
+    <div class="tour-meta-row">
+      <button type="button" id="btn-tour-prev" class="tour-mini-btn" title="上一個鏡位">⏮</button>
+      <span id="tour-counter" class="tour-counter">橋 1/10・鏡位 1/3</span>
+      <div id="tour-dots" class="tour-dots"></div>
+      <button type="button" id="btn-tour-next" class="tour-mini-btn" title="下一個鏡位">⏭</button>
+    </div>
+    <div id="tour-caption-text">自動導覽準備中...</div>
+    <div id="tour-progress-line" class="tour-progress-line"></div>
+  </div>
+
+  <!-- 左下：鏡頭羅盤與攝影機儀表 -->
+  <section class="instrument-cluster" aria-label="鏡頭羅盤與攝影機儀表">
+    <canvas id="hud-compass" class="hud-compass"></canvas>
+    <dl class="hud-readouts">
+      <div><dt>方位</dt><dd id="hud-heading">000° 北</dd></div>
+      <div><dt>高度</dt><dd id="hud-alt">0 m</dd></div>
+      <div><dt>視距</dt><dd id="hud-dist">0 m</dd></div>
+      <div><dt>俯角</dt><dd id="hud-pitch">0°</dd></div>
+      <div><dt>時刻</dt><dd id="hud-clock">10:30</dd></div>
+      <div><dt>FPS</dt><dd id="hud-fps">60</dd></div>
+    </dl>
+  </section>
+
+  <!-- 底部中央全功能導覽操控台 -->
+  <footer class="bottom-dock" aria-label="3D 場景導覽與機關控制台">
+    <button type="button" id="btn-prev-bridge" class="dock-btn" title="上一座橋樑 (←)">◀ 上一橋</button>
+    <button type="button" id="btn-auto-tour" class="dock-btn primary-tour">▶ 自動導覽</button>
+    <button type="button" id="btn-reset-panorama" class="dock-btn" title="回到最佳鳥瞰全景 (R)">🎯 回到全景</button>
+    <button type="button" id="btn-special-action" class="dock-btn special-action-btn">⚡ 啟動專屬機關</button>
+    <button type="button" id="btn-time-cycle" class="dock-btn">☀️ 晴朗白晝</button>
+    <button type="button" id="btn-photo" class="dock-btn" title="將目前 3D 畫面存成 PNG">📷 拍照</button>
+    <button type="button" id="btn-next-bridge" class="dock-btn" title="下一座橋樑 (→)">下一橋 ▶</button>
+  </footer>
+
+  <!-- 開場畫面：選擇自動導覽或自由探索（同時解鎖瀏覽器音訊） -->
+  <section id="intro-splash" class="intro-splash" aria-label="開場選單">
+    <div class="intro-card">
+      <div class="intro-kicker">TAIWAN ICONIC BRIDGES · 3D DIGITAL TWIN</div>
+      <h2>臺灣十大著名橋樑<br />3D 互動導覽</h2>
+      <p>從金門大橋、淡江大橋到太魯閣山月吊橋，十座橋樑以瀏覽器即時運算的 3D 幾何重建，搭配物理天空、可對話的人物、會動的車船與即時儀表。</p>
+      <ol class="intro-route" id="intro-route"></ol>
+      <div class="intro-actions">
+        <button type="button" id="btn-intro-tour" class="intro-btn primary">▶ 開始自動導覽<small>含音景與語音解說</small></button>
+        <button type="button" id="btn-intro-free" class="intro-btn">🧭 自由探索<small>拖曳旋轉・滾輪縮放</small></button>
+      </div>
+      <div id="intro-loading" class="intro-loading">3D 場景載入中…</div>
+    </div>
+  </section>
+
+  <!-- 操作說明 -->
+  <section id="help-modal" class="glass-panel help-modal hidden" role="dialog" aria-label="操作說明">
+    <div class="dlg-top">
+      <strong>🕹️ 操作說明</strong>
+      <button type="button" id="btn-help-close" class="panel-close-btn" title="關閉">✕</button>
+    </div>
+    <div class="help-grid">
+      <div><h3>🖱️ 桌面</h3><ul><li>左鍵拖曳：旋轉視角</li><li>滾輪：縮放</li><li>右鍵拖曳：平移</li><li>點擊人物／建築／車船／鳥：互動</li></ul></div>
+      <div><h3>📱 手機平板</h3><ul><li>單指拖曳：旋轉</li><li>雙指捏合：縮放與平移</li><li>上方按鈕切換抽屜面板</li><li>「🎯 回到全景」一鍵復位</li></ul></div>
+      <div><h3>⌨️ 快捷鍵</h3><ul><li><kbd>←</kbd> <kbd>→</kbd> 切換橋樑</li><li><kbd>Space</kbd> 自動導覽</li><li><kbd>R</kbd> 回到全景</li><li><kbd>T</kbd> 切換時段　<kbd>P</kbd> 拍照</li></ul></div>
+    </div>
+  </section>
+
+  <!-- 外部互動函式庫：GSAP 動畫、Tone.js 合成音訊、MapLibre GL JS 地理引擎 -->
+  <script src="https://unpkg.com/gsap@3.12.5/dist/gsap.min.js" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/tone@14.7.77/build/Tone.js" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin="anonymous"></script>
+
+  <!-- 網站主程式入口 (ES Module) -->
+  <script type="module" src="./js/app.js?v=2.0.0"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# 作業系統與編輯器暫存檔
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.log
+node_modules/
+
+# 本機開發設定
+.claude/

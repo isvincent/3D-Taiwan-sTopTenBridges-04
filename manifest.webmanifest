@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "臺灣十大著名橋樑 3D 數位雙生互動導覽",
+  "short_name": "臺灣十大名橋3D",
+  "description": "收錄金門大橋、淡江大橋、西螺大橋、高屏溪斜張橋、澎湖跨海大橋、南方澳跨港大橋、大溪橋、龍騰斷橋、山月吊橋、大鵬灣跨海大橋之擬真 3D 互動導覽，含自動導覽、語音解說與即時儀表。",
+  "lang": "zh-Hant-TW",
+  "dir": "ltr",
+  "start_url": "./index.html?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#06101f",
+  "theme_color": "#06101f",
+  "categories": ["education", "travel", "navigation"],
+  "icons": [
+    { "src": "./assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "金門大橋", "short_name": "金門大橋", "url": "./index.html?bridge=kinmen", "icons": [{ "src": "./assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "淡江大橋", "short_name": "淡江大橋", "url": "./index.html?bridge=danjiang", "icons": [{ "src": "./assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "開始自動導覽", "short_name": "自動導覽", "url": "./index.html?tour=1", "icons": [{ "src": "./assets/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,1205 @@
+/* ==========================================================================
+ * 臺灣十大著名橋樑 3D 數位雙生互動導覽網站 — 響應式介面樣式表 (RWD + HUD)
+ * ========================================================================== */
+
+:root {
+  --bg-deep: #06101f;
+  --glass-bg: rgba(9, 20, 38, 0.76);
+  --glass-strong: rgba(7, 16, 31, 0.9);
+  --glass-border: rgba(125, 211, 252, 0.22);
+  --glass-border-strong: rgba(56, 189, 248, 0.52);
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-warm: #f59e0b;
+  --accent-rose: #fb7185;
+  --accent-emerald: #10b981;
+  --radius-lg: 16px;
+  --radius-md: 11px;
+  --shadow-hud: 0 14px 36px rgba(2, 8, 20, 0.55);
+  --font-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* 3D WebGL 畫布滿版底層 */
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  touch-action: none;
+}
+
+/* 3D 人物頭頂浮動對話名牌層 */
+#npc-overlay-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.npc-floating-tag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(8, 22, 42, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.65);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+  white-space: nowrap;
+}
+
+.npc-floating-tag:hover {
+  background: rgba(14, 116, 144, 0.95);
+  border-color: #facc15;
+  transform: translate(-50%, -106%) scale(1.05);
+}
+
+.npc-floating-tag .npc-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
+  animation: pulseDot 1.6s infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.45); opacity: 0.55; }
+}
+
+/* ==========================================================================
+ * 頂部導覽列與十大橋樑快速切換膠囊列
+ * ========================================================================== */
+.top-header {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  padding: 12px 16px 8px;
+  background: linear-gradient(180deg, rgba(4, 10, 22, 0.88) 0%, rgba(4, 10, 22, 0.42) 72%, transparent 100%);
+  pointer-events: none;
+}
+
+.header-main-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.brand-block {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0ea5e9, #f59e0b);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 15px;
+  color: #04101f;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+  flex-shrink: 0;
+}
+
+.brand-titles h1 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+}
+
+.brand-titles p {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.header-quick-actions {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.hud-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: all 0.18s ease;
+}
+
+.hud-chip-btn:hover,
+.hud-chip-btn.active {
+  border-color: var(--accent);
+  background: rgba(14, 116, 144, 0.55);
+  color: #ffffff;
+}
+
+.hud-chip-btn.install-btn {
+  border-color: rgba(245, 158, 11, 0.65);
+  color: #fde68a;
+}
+
+/* 十大橋樑橫向滑動選擇器 */
+.bridge-selector-strip {
+  pointer-events: auto;
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+  touch-action: pan-x;
+}
+
+.bridge-selector-strip::-webkit-scrollbar {
+  height: 4px;
+}
+
+.bridge-selector-strip::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.35);
+  border-radius: 4px;
+}
+
+.bridge-tab-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(10, 22, 40, 0.72);
+  color: #cbd5e1;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: all 0.2s ease;
+}
+
+.bridge-tab-btn .b-num {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  opacity: 0.85;
+}
+
+.bridge-tab-btn:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #ffffff;
+}
+
+.bridge-tab-btn.active {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.88), rgba(37, 99, 235, 0.85));
+  border-color: #7dd3fc;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(14, 165, 233, 0.38);
+}
+
+.bridge-tab-btn.active .b-num {
+  color: #fef08a;
+}
+
+/* ==========================================================================
+ * 左側面板：橋樑深度文史（地理、歷史、人文、得獎紀錄、駐地人物）
+ * ========================================================================== */
+.glass-panel {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-hud);
+}
+
+.story-panel {
+  position: fixed;
+  top: 110px;
+  left: 16px;
+  width: 355px;
+  max-height: calc(100vh - 210px);
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.story-panel.collapsed {
+  transform: translateX(calc(-100% - 24px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.story-header {
+  padding: 14px 16px 11px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.story-region-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.region-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.panel-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.panel-close-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.story-header h2 {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.story-subtitle {
+  font-size: 12px;
+  color: #fde68a;
+  margin-top: 3px;
+}
+
+.story-location {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+/* 文史分類頁籤 */
+.story-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 8px 12px;
+  background: rgba(4, 12, 24, 0.45);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.story-tab {
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.story-tab:hover {
+  color: #f8fafc;
+}
+
+.story-tab.active {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #7dd3fc;
+}
+
+.story-body {
+  padding: 13px 16px;
+  overflow-y: auto;
+  user-select: text;
+  touch-action: pan-y;
+  font-size: 13.2px;
+  line-height: 1.72;
+  color: #e2e8f0;
+}
+
+.story-body p + p {
+  margin-top: 10px;
+}
+
+.award-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.award-item {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+}
+
+.award-year {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fbbf24;
+  margin-bottom: 2px;
+}
+
+.award-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fef3c7;
+  line-height: 1.4;
+}
+
+.award-org {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+/* 駐地可互動人物快速召喚列 */
+.story-npc-footer {
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(5, 13, 26, 0.55);
+}
+
+.npc-footer-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.npc-quick-list {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.npc-quick-btn {
+  flex: 1;
+  min-width: 130px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(14, 116, 144, 0.22);
+  color: #e0f2fe;
+  font-family: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.npc-quick-btn:hover {
+  background: rgba(14, 116, 144, 0.52);
+  border-color: #facc15;
+}
+
+.npc-quick-btn strong {
+  display: block;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+/* ==========================================================================
+ * 右側面板：數位雙生結構與環境遙測儀表板 + MapLibre 地理雷達
+ * ========================================================================== */
+.telemetry-panel {
+  position: fixed;
+  top: 110px;
+  right: 16px;
+  width: 325px;
+  max-height: calc(100vh - 210px);
+  z-index: 15;
+  padding: 13px 14px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.telemetry-panel.collapsed {
+  transform: translateX(calc(100% + 24px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tele-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+
+.tele-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #7dd3fc;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+  animation: pulseDot 1.4s infinite;
+}
+
+/* 雙通道結構振動示波器 */
+.oscilloscope-box {
+  background: rgba(3, 9, 20, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: 10px;
+  padding: 7px 9px;
+  margin-bottom: 9px;
+}
+
+.osc-legend {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+#telemetry-wave-canvas {
+  width: 100%;
+  height: 54px;
+  display: block;
+}
+
+.tele-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  margin-bottom: 9px;
+}
+
+.tele-card {
+  background: rgba(15, 29, 52, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 10px;
+  padding: 7px 9px;
+}
+
+.tele-label {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.tele-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tele-sub {
+  font-size: 10.5px;
+  color: #7dd3fc;
+  margin-top: 1px;
+}
+
+.progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.2);
+  margin-top: 5px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 60%;
+  background: linear-gradient(90deg, #38bdf8, #f59e0b);
+  border-radius: 99px;
+  transition: width 0.25s ease;
+}
+
+.mech-status-banner {
+  font-size: 11.2px;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 8px;
+  padding: 6px 9px;
+  margin-bottom: 9px;
+  line-height: 1.45;
+}
+
+.specs-table {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  border-top: 1px solid rgba(148, 163, 184, 0.15);
+  padding-top: 8px;
+}
+
+.spec-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spec-row span:first-child {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.spec-row span:last-child {
+  color: #e2e8f0;
+  text-align: right;
+  font-weight: 500;
+}
+
+/* 聲學頻譜小儀表 */
+.audio-spectrum-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.15);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+#audio-spectrum-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 18px;
+}
+
+.spec-bar {
+  width: 4px;
+  height: 18px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f59e0b, #38bdf8);
+  transform-origin: bottom;
+  transform: scaleY(0.12);
+  transition: transform 0.08s linear;
+}
+
+/* ==========================================================================
+ * MapLibre GL JS 臺灣全島地理雷達浮動視窗
+ * ========================================================================== */
+.minimap-drawer {
+  position: fixed;
+  right: 16px;
+  bottom: 92px;
+  width: 300px;
+  height: 220px;
+  z-index: 16;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.28s ease, opacity 0.25s ease;
+}
+
+.minimap-drawer.hidden {
+  transform: translateY(20px) scale(0.95);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.minimap-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #7dd3fc;
+  background: rgba(5, 13, 26, 0.88);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.minimap-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.mini-btn {
+  background: rgba(56, 189, 248, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #e0f2fe;
+  border-radius: 6px;
+  font-size: 10.5px;
+  padding: 2px 7px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+#taiwan-minimap {
+  flex: 1;
+  width: 100%;
+}
+
+.map-bridge-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(8, 22, 42, 0.9);
+  border: 1px solid #38bdf8;
+  color: #e2e8f0;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.map-bridge-pin .pin-num {
+  color: #38bdf8;
+}
+
+.map-bridge-pin.active {
+  background: #f59e0b;
+  border-color: #fef08a;
+  color: #06101f;
+  transform: scale(1.14);
+  z-index: 10;
+}
+
+.map-bridge-pin.active .pin-num {
+  color: #06101f;
+}
+
+/* ==========================================================================
+ * 人物互動對話框與 3D 建築／動態物品即時檢測小卡
+ * ========================================================================== */
+.dialogue-modal {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 28px));
+  z-index: 25;
+  padding: 15px 18px;
+  background: var(--glass-strong);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.dialogue-modal.hidden {
+  opacity: 0;
+  transform: translate(-50%, 16px);
+  pointer-events: none;
+}
+
+.dlg-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.dlg-person {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.dlg-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #38bdf8, #0284c7);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.dlg-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #fef08a;
+}
+
+.dlg-role {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.dlg-content {
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #f1f5f9;
+  margin-bottom: 11px;
+  user-select: text;
+}
+
+.dlg-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dlg-step-indicator {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.dlg-actions {
+  display: flex;
+  gap: 7px;
+}
+
+/* 3D 物件／建築／載具點擊檢測浮動通知卡 */
+.inspect-toast {
+  position: fixed;
+  top: 114px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(430px, calc(100vw - 32px));
+  z-index: 22;
+  padding: 11px 15px;
+  background: rgba(7, 18, 36, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.inspect-toast.hidden {
+  opacity: 0;
+  transform: translate(-50%, -12px);
+  pointer-events: none;
+}
+
+.inspect-cat {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #38bdf8;
+  text-transform: uppercase;
+}
+
+.inspect-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 2px 0 4px;
+}
+
+.inspect-detail {
+  font-size: 12.2px;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+
+/* ==========================================================================
+ * 底部導覽字幕機與中央全功能操控台（自動導覽／回全景／時段／專屬機關／音訊／地圖）
+ * ========================================================================== */
+.tour-caption-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  width: min(640px, calc(100vw - 28px));
+  z-index: 18;
+  padding: 8px 15px;
+  border-radius: 12px;
+  background: rgba(5, 14, 28, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  text-align: center;
+  font-size: 13px;
+  color: #e0f2fe;
+  backdrop-filter: blur(10px);
+  transition: opacity 0.25s ease;
+}
+
+.tour-caption-bar.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tour-progress-line {
+  height: 3px;
+  background: linear-gradient(90deg, #38bdf8, #f59e0b);
+  border-radius: 99px;
+  margin-top: 6px;
+  width: 0%;
+  transition: width 0.2s linear;
+}
+
+.bottom-dock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(6, 15, 30, 0.88);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--shadow-hud);
+  backdrop-filter: blur(14px);
+  max-width: calc(100vw - 16px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.bottom-dock::-webkit-scrollbar {
+  display: none;
+}
+
+.dock-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 31, 56, 0.72);
+  color: #f1f5f9;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.dock-btn:hover {
+  border-color: var(--accent);
+  background: rgba(14, 116, 144, 0.48);
+}
+
+.dock-btn.primary-tour.active {
+  background: linear-gradient(135deg, #10b981, #0284c7);
+  border-color: #6ee7b7;
+  color: #ffffff;
+}
+
+.dock-btn.special-action-btn {
+  border-color: rgba(245, 158, 11, 0.58);
+  background: rgba(180, 83, 9, 0.32);
+  color: #fef3c7;
+}
+
+.dock-btn.special-action-btn:hover,
+.dock-btn.special-action-btn.active {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  border-color: #fef08a;
+  color: #06101f;
+  font-weight: 700;
+}
+
+/* 操作提示小徽章 */
+.gesture-hint {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  z-index: 12;
+  font-size: 11px;
+  color: rgba(226, 232, 240, 0.72);
+  background: rgba(6, 16, 31, 0.58);
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+ * RWD 手機與平板響應式最佳化（<= 980px 轉為底部抽屜模式，釋放全螢幕 3D 觸控視野）
+ * ========================================================================== */
+@media (max-width: 980px) {
+  .brand-titles p,
+  .gesture-hint {
+    display: none;
+  }
+
+  .brand-titles h1 {
+    font-size: 15px;
+  }
+
+  .story-panel,
+  .telemetry-panel {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    bottom: 78px;
+    width: auto;
+    max-height: 54vh;
+  }
+
+  .story-panel.collapsed,
+  .telemetry-panel.collapsed {
+    transform: translateY(24px);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .minimap-drawer {
+    left: 10px;
+    right: 10px;
+    bottom: 78px;
+    width: auto;
+    height: 230px;
+  }
+
+  .dialogue-modal {
+    bottom: 78px;
+  }
+
+  .tour-caption-bar {
+    bottom: 76px;
+    font-size: 12px;
+    padding: 7px 11px;
+  }
+
+  .dock-btn {
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+}
+
+/* ==========================================================================
+ * v2.0 優化新增：開場畫面、儀表 HUD、類比儀表、路人對話泡泡、導覽控制、操作說明
+ * ========================================================================== */
+.hud-chip-btn.icon-only { padding-inline: 10px; }
+
+/* 開場畫面 */
+.intro-splash {
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; place-items: center; padding: 18px;
+  background: radial-gradient(ellipse at 50% 30%, rgba(14, 58, 99, 0.55), rgba(3, 8, 18, 0.92));
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  transition: opacity 0.6s ease;
+}
+.intro-splash.closing { opacity: 0; pointer-events: none; }
+.intro-card {
+  width: min(620px, 100%); max-height: calc(100dvh - 36px); overflow-y: auto;
+  padding: 28px 28px 22px; border-radius: 22px;
+  background: rgba(7, 16, 31, 0.86); border: 1px solid var(--glass-border-strong);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); text-align: center;
+}
+.intro-kicker { font-size: 11px; letter-spacing: 0.22em; color: var(--accent); font-weight: 700; }
+.intro-card h2 { margin: 10px 0 10px; font-size: clamp(24px, 5vw, 34px); line-height: 1.25; color: #f8fafc; }
+.intro-card p { color: #cbd5e1; font-size: 14px; line-height: 1.75; }
+.intro-route {
+  list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 16px 0 18px;
+}
+.intro-route li {
+  font-size: 12px; padding: 4px 9px; border-radius: 99px;
+  background: rgba(15, 31, 56, 0.8); border: 1px solid rgba(148, 163, 184, 0.22); color: #e2e8f0;
+}
+.intro-route b { color: var(--accent-warm); margin-right: 5px; }
+.intro-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.intro-btn {
+  display: flex; flex-direction: column; gap: 3px; align-items: center;
+  padding: 13px 10px; border-radius: 14px; cursor: pointer; font: inherit; font-size: 15px; font-weight: 700;
+  color: #f1f5f9; background: rgba(15, 31, 56, 0.8); border: 1px solid rgba(148, 163, 184, 0.3);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.intro-btn small { font-size: 11px; font-weight: 500; color: #94a3b8; }
+.intro-btn:hover { transform: translateY(-2px); border-color: var(--accent); }
+.intro-btn.primary { background: linear-gradient(135deg, #0ea5e9, #10b981); border-color: #67e8f9; }
+.intro-btn.primary small { color: #ecfeff; }
+.intro-loading { margin-top: 12px; font-size: 12px; color: #94a3b8; }
+
+/* 左下鏡頭羅盤與攝影機儀表 */
+.instrument-cluster {
+  position: fixed; left: 16px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 12;
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px;
+  border-radius: 999px; background: rgba(6, 16, 31, 0.7); border: 1px solid rgba(56, 189, 248, 0.28);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); pointer-events: none;
+}
+.hud-compass { width: 58px; height: 58px; }
+.hud-readouts { display: grid; grid-template-columns: repeat(3, auto); gap: 2px 12px; margin: 0; }
+.hud-readouts div { display: flex; gap: 5px; align-items: baseline; }
+.hud-readouts dt { font-size: 10px; color: #94a3b8; }
+.hud-readouts dd { margin: 0; font-size: 11.5px; font-weight: 700; color: #e0f2fe; font-variant-numeric: tabular-nums; }
+
+/* 類比儀表列 */
+.gauge-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 2px; }
+.gauge-canvas {
+  width: 100%; height: 92px; border-radius: 10px;
+  background: rgba(2, 10, 22, 0.55); border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+/* 路人對話泡泡 */
+.person-bubble {
+  position: fixed; z-index: 14; transform: translate(-50%, calc(-100% - 8px));
+  max-width: 240px; padding: 8px 11px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.95); color: #0f172a; font-size: 12.5px; line-height: 1.5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); pointer-events: none; transition: opacity 0.2s ease;
+}
+.person-bubble b { display: block; font-size: 11px; color: #0369a1; margin-bottom: 2px; }
+.person-bubble::after {
+  content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
+  border: 7px solid transparent; border-top-color: rgba(255, 255, 255, 0.95); border-bottom: 0;
+}
+.person-bubble.hidden { display: none; }
+
+/* 自動導覽控制列 */
+.tour-meta-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 5px; }
+.tour-counter { font-size: 11px; color: #7dd3fc; font-weight: 700; white-space: nowrap; }
+.tour-dots { display: flex; gap: 4px; }
+.tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(148, 163, 184, 0.35); }
+.tour-dots i.done { background: #38bdf8; }
+.tour-dots i.now { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25); }
+.tour-mini-btn {
+  border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(15, 31, 56, 0.8); color: #f1f5f9;
+  border-radius: 99px; padding: 2px 9px; cursor: pointer; font-size: 12px;
+}
+.tour-mini-btn:hover { border-color: var(--accent); }
+
+/* 操作說明 */
+.help-modal {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 40;
+  width: min(680px, calc(100vw - 24px)); padding: 14px 16px 16px;
+}
+.help-modal.hidden { display: none; }
+.help-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
+.help-grid h3 { font-size: 13px; color: var(--accent); margin-bottom: 6px; }
+.help-grid ul { list-style: none; font-size: 12.5px; color: #cbd5e1; line-height: 1.9; }
+kbd {
+  display: inline-block; padding: 0 5px; border-radius: 4px; font-size: 11px;
+  background: #1e293b; border: 1px solid #475569; color: #f1f5f9;
+}
+
+/* 焦點可視化（鍵盤操作無障礙） */
+button:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* 中尺寸螢幕：面板略窄，避免壓縮中央 3D 視野 */
+@media (max-width: 1366px) and (min-width: 981px) {
+  .story-panel { width: 330px; }
+  .telemetry-panel { width: 300px; }
+}
+
+/* 手機／平板 */
+@media (max-width: 980px) {
+  .instrument-cluster {
+    left: auto; right: 10px; top: 112px; bottom: auto;
+    padding: 4px; border-radius: 50%;
+  }
+  .hud-readouts { display: none; }
+  .hud-compass { width: 48px; height: 48px; }
+  .help-grid { grid-template-columns: 1fr; gap: 6px; }
+  .intro-actions { grid-template-columns: 1fr; }
+  .intro-card { padding: 22px 18px 18px; }
+  .tour-dots { display: none; }
+  .gauge-canvas { height: 84px; }
+  .header-quick-actions .hud-chip-btn { padding: 6px 9px; font-size: 11.5px; }
+}
+
+@media (max-width: 560px) {
+  #btn-narration { display: none; }
+  .person-bubble { max-width: 200px; font-size: 12px; }
+}
+
+/* 中尺寸桌面：精簡標題列避免換行；羅盤儀表精簡為只顯示羅盤 */
+@media (max-width: 1280px) and (min-width: 981px) {
+  .brand-titles p { display: none; }
+  .header-quick-actions { gap: 6px; flex-wrap: nowrap; }
+  .header-quick-actions .hud-chip-btn { padding: 6px 10px; font-size: 12px; }
+}
+@media (max-width: 1366px) and (min-width: 981px) {
+  .hud-readouts { display: none; }
+  .instrument-cluster { padding: 4px; border-radius: 50%; }
+}
+
+/* 手機窄螢幕：標題列單行化，按鈕列可橫向捲動 */
+@media (max-width: 560px) {
+  .brand-titles { display: none; }
+  .header-main-row { gap: 8px; margin-bottom: 8px; }
+  .header-quick-actions {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; justify-content: flex-start;
+    flex: 1; min-width: 0;
+  }
+  .header-quick-actions::-webkit-scrollbar { display: none; }
+  .header-quick-actions .hud-chip-btn { flex-shrink: 0; }
+  .instrument-cluster { top: calc(112px + env(safe-area-inset-top, 0px)); }
+}

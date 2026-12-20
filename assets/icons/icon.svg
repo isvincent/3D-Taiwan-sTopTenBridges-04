@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#071324"/>
+      <stop offset="55%" stop-color="#0f2942"/>
+      <stop offset="100%" stop-color="#15476b"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <circle cx="388" cy="136" r="44" fill="#f59e0b" opacity="0.88"/>
+  <!-- 斜張與脊背鋼索 -->
+  <g stroke="#38bdf8" stroke-width="4" opacity="0.78">
+    <line x1="190" y1="128" x2="72" y2="320"/>
+    <line x1="190" y1="152" x2="112" y2="320"/>
+    <line x1="190" y1="176" x2="148" y2="320"/>
+    <line x1="190" y1="128" x2="340" y2="320"/>
+    <line x1="190" y1="152" x2="296" y2="320"/>
+    <line x1="190" y1="176" x2="248" y2="320"/>
+    <line x1="348" y1="166" x2="274" y2="320"/>
+    <line x1="348" y1="166" x2="440" y2="320"/>
+  </g>
+  <!-- 高粱穗心與流線橋塔 -->
+  <path d="M178 360 L182 150 L166 105 M198 360 L194 150 L210 105 M188 360 L188 96" stroke="#f8fafc" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <path d="M340 360 L348 148 L356 360" stroke="#e2e8f0" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <!-- 橋面主樑 -->
+  <rect x="44" y="316" width="424" height="16" rx="6" fill="url(#gold)"/>
+  <!-- 海浪波紋 -->
+  <path d="M56 396 Q120 376 184 396 T312 396 T456 396" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.85"/>
+  <path d="M84 432 Q148 414 212 432 T340 432 T428 432" stroke="#7dd3fc" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.55"/>
+</svg>
