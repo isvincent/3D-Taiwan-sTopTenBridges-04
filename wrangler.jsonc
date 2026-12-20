@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers 靜態網站設定：在專案根目錄執行 `npx wrangler deploy` 即可更新上線
+  "name": "3d-taiwan-stoptenbridges-04",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./",
+    "not_found_handling": "404-page"
+  }
+}
