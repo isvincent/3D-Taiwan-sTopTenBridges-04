@@ -347,6 +347,7 @@ class TaiwanBridges3DApp {
   stepTour(delta) {
     if (!this.isAutoTour) return;
     if (this.tourTimer) clearTimeout(this.tourTimer);
+    this._shotToken = (this._shotToken || 0) + 1;
     // _runNextTourShot 執行後索引已 +1，故「目前鏡位」為 tourShotIdx - 1
     let target = this.tourShotIdx - 1 + delta;
     if (target < 0) {
@@ -357,15 +358,46 @@ class TaiwanBridges3DApp {
     this._runNextTourShot();
   }
 
-  narrate(text) {
-    if (!this.narrationOn || !('speechSynthesis' in window) || !text) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'zh-TW';
-    u.rate = 1.05;
-    const voice = window.speechSynthesis.getVoices().find((v) => /zh[-_]TW/i.test(v.lang));
-    if (voice) u.voice = voice;
-    window.speechSynthesis.speak(u);
+  /**
+   * 語音朗讀：依標點切成短句排隊播放（避免 Chrome 長句朗讀到一半被截斷），
+   * 全部唸完才呼叫 onEnd。回傳 true 表示已開始朗讀。
+   */
+  narrate(text, onEnd = null) {
+    if (!this.narrationOn || !('speechSynthesis' in window) || !text) return false;
+    const synth = window.speechSynthesis;
+    const token = (this._speechToken = (this._speechToken || 0) + 1);
+    synth.cancel();
+    const parts = text.match(/[^，。！？；、,!?;]+[，。！？；、,!?;]?/g) || [text];
+    // 合併過短片段，減少停頓
+    const chunks = [];
+    for (const p of parts) {
+      if (chunks.length && (chunks[chunks.length - 1] + p).length < 28) chunks[chunks.length - 1] += p;
+      else chunks.push(p);
+    }
+    const voice = synth.getVoices().find((v) => /zh[-_]TW/i.test(v.lang)) || synth.getVoices().find((v) => /^zh/i.test(v.lang));
+    this._utterances = chunks.map((c, i) => {
+      const u = new SpeechSynthesisUtterance(c);
+      u.lang = 'zh-TW';
+      u.rate = 1.05;
+      if (voice) u.voice = voice;
+      if (i === chunks.length - 1) {
+        const done = () => {
+          // 被 cancel() 中斷的舊朗讀也會觸發 end，用 token 排除
+          if (token === this._speechToken && onEnd) onEnd();
+        };
+        u.onend = done;
+        u.onerror = done;
+      }
+      synth.speak(u);
+      return u; // 保留參照，避免被回收導致 onend 不觸發
+    });
+    return true;
+  }
+
+  /* 依字數估算閱讀／朗讀所需秒數 */
+  _estimateSeconds(text, speaking) {
+    const n = text.replace(/[\s【】]/g, '').length;
+    return speaking ? n / 4.2 + 1.5 : n / 5 + 2;
   }
 
   setNarration(on) {
@@ -414,6 +446,8 @@ class TaiwanBridges3DApp {
   }
 
   stopAutoTour(customMsg = null) {
+    this._shotToken = (this._shotToken || 0) + 1;
+    this._speechToken = (this._speechToken || 0) + 1;
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     this.isAutoTour = false;
     if (this.tourTimer) clearTimeout(this.tourTimer);
@@ -467,22 +501,70 @@ class TaiwanBridges3DApp {
 
     document.getElementById('tour-caption-text').textContent = `${bridge.order} ${bridge.name}｜${shot.caption}`;
     this._renderTourMeta(shots.length);
-    this.narrate(`${bridge.name}。${shot.caption.replace(/【.*?】/, '')}`);
     const progEl = document.getElementById('tour-progress-line');
     if (progEl) progEl.style.width = '0%';
 
-    this.sceneEngine.flyTo(shot.pos, shot.target, Math.min(2.6, durationSec * 0.45));
+    this.sceneEngine.flyTo(shot.pos, shot.target, 2.6);
 
+    // 每一段的停留時間：至少要讓字幕讀完；開啟語音時等旁白唸完再換段
+    const shotToken = (this._shotToken = (this._shotToken || 0) + 1);
+    const spoken = `${bridge.name}。${shot.caption.replace(/【.*?】/, '')}`;
+    const minSec = Math.max(shot.duration || 6.5, this._estimateSeconds(shot.caption, false));
     const startTime = performance.now();
+    let estSec = minSec;
+    let speechDone = true;
+
+    const advance = () => {
+      if (!this.isAutoTour || shotToken !== this._shotToken) return;
+      if (this.tourTimer) clearTimeout(this.tourTimer);
+      this._runNextTourShot();
+    };
+    const tryAdvance = () => {
+      if (!this.isAutoTour || shotToken !== this._shotToken) return;
+      const elapsed = (performance.now() - startTime) / 1000;
+      if (!speechDone) return;
+      if (elapsed >= minSec) advance();
+      else {
+        if (this.tourTimer) clearTimeout(this.tourTimer);
+        this.tourTimer = setTimeout(advance, (minSec - elapsed) * 1000);
+      }
+    };
+
+    if (this.narrationOn) {
+      speechDone = false;
+      const speaking = this.narrate(spoken, () => {
+        // 旁白唸完後停頓 1.2 秒再換段
+        setTimeout(() => {
+          speechDone = true;
+          tryAdvance();
+        }, 1200);
+      });
+      if (speaking) {
+        estSec = Math.max(minSec, this._estimateSeconds(spoken, true) + 1.2);
+        // 保險：瀏覽器未回報 end 事件時，依估算時間的 1.8 倍強制換段
+        if (this.tourTimer) clearTimeout(this.tourTimer);
+        this.tourTimer = setTimeout(() => {
+          speechDone = true;
+          tryAdvance();
+        }, (estSec * 1.8 + 3) * 1000);
+      } else {
+        speechDone = true;
+      }
+    }
+    if (speechDone) {
+      if (this.tourTimer) clearTimeout(this.tourTimer);
+      this.tourTimer = setTimeout(advance, minSec * 1000);
+    }
+
     if (this.tourProgressInterval) clearInterval(this.tourProgressInterval);
     this.tourProgressInterval = setInterval(() => {
-      if (!this.isAutoTour) return;
-      const pct = Math.min(100, ((performance.now() - startTime) / (durationSec * 1000)) * 100);
+      if (!this.isAutoTour || shotToken !== this._shotToken) return;
+      const t = (performance.now() - startTime) / 1000;
+      const pct = speechDone && t >= minSec ? 100 : Math.min(98, (t / estSec) * 100);
       if (progEl) progEl.style.width = `${pct.toFixed(1)}%`;
-    }, 80);
+    }, 100);
 
     this.tourShotIdx++;
-    this.tourTimer = setTimeout(() => this._runNextTourShot(), durationSec * 1000);
   }
 
   /* ==========================================================================

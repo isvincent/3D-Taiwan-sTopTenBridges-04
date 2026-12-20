@@ -1,10 +1,10 @@
 /**
- * 臺灣十大著名橋樑 3D 導覽網站 — PWA Service Worker (v2.0.0)
+ * 臺灣十大著名橋樑 3D 導覽網站 — PWA Service Worker (v2.0.1)
  * 同源核心檔案採用「網路優先、離線快取備援 (Network-First)」策略，確保更新即時生效且離線可用；
  * 外部 CDN 函式庫採用快取優先加速載入。
  */
 
-const CACHE_NAME = 'tw-10-bridges-3d-v2.0.0';
+const CACHE_NAME = 'tw-10-bridges-3d-v2.0.1';
 const CDN_HOSTS = ['unpkg.com', 'demotiles.maplibre.org', 'basemaps.cartocdn.com', 'tiles.openfreemap.org'];
 
 const CORE_ASSETS = [
